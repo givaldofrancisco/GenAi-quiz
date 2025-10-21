@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GenAI Quiz</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    
+    .container {
+      background: #fff;
+      max-width: 800px;
+      margin: 0 auto;
+      border-radius: 16px;
+      padding: 40px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    
+    h1 {
+      color: #2d3748;
+      text-align: center;
+      margin-bottom: 10px;
+      font-size: 2.5em;
+    }
+    
+    .subtitle {
+      text-align: center;
+      color: #718096;
+      margin-bottom: 30px;
+      font-size: 1.1em;
+    }
+    
+    .mode-selection {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      margin-bottom: 30px;
+    }
+    
+    .mode-card {
+      flex: 1;
+      max-width: 300px;
+      padding: 30px;
+      border: 3px solid #e2e8f0;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s;
+      text-align: center;
+    }
+    
+    .mode-card:hover {
+      border-color: #667eea;
+      transform: translateY(-5px);
+      box-shadow: 0 10px 20px rgba(102, 126, 234, 0.2);
+    }
+    
+    .mode-card h3 {
+      color: #2d3748;
+      margin-bottom: 10px;
+      font-size: 1.5em;
+    }
+    
+    .mode-card p {
+      color: #718096;
+      font-size: 0.95em;
+    }
+    
+    .control-panel {
+      background: #f7fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 25px;
+      margin-bottom: 30px;
+    }
+    
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    
+    .session-code {
+      background: #667eea;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 1.2em;
+      font-weight: bold;
+      letter-spacing: 2px;
+    }
+    
+    .participants-count {
+      color: #4a5568;
+      font-size: 1.1em;
+    }
+    
+    .participants-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 15px;
+    }
+    
+    .participant-badge {
+      background: #e2e8f0;
+      padding: 8px 15px;
+      border-radius: 20px;
+      font-size: 0.9em;
+      color: #2d3748;
+    }
+    
+    .participant-badge.answered {
+      background: #48bb78;
+      color: white;
+    }
+    
+    .question-block {
+      background: #f7fafc;
+      border-radius: 12px;
+      padding: 30px;
+      margin-bottom: 25px;
+    }
+    
+    .question-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      color: #4a5568;
+      font-weight: 600;
+    }
+    
+    .question-text {
+      font-size: 1.4em;
+      color: #2d3748;
+      margin-bottom: 25px;
+      line-height: 1.5;
+    }
+    
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    
+    .option-label {
+      display: block;
+      background: #fff;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 18px 20px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 1.05em;
+      position: relative;
+    }
+    
+    .option-label:hover {
+      border-color: #667eea;
+      background: #f7fafc;
+    }
+    
+    .option-label.selected {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
+      font-weight: 600;
+    }
+    
+    .option-label.correct {
+      background: #48bb78;
+      color: white;
+      border-color: #48bb78;
+    }
+    
+    .option-label.wrong {
+      background: #f56565;
+      color: white;
+      border-color: #f56565;
+      opacity: 0.6;
+    }
+    
+    .option-votes {
+      position: absolute;
+      right: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(0,0,0,0.1);
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 0.85em;
+      font-weight: bold;
+    }
+    
+    .explanation {
+      background: #edf2f7;
+      border-left: 4px solid #667eea;
+      padding: 20px;
+      border-radius: 8px;
+      margin-top: 25px;
+      font-style: italic;
+      color: #4a5568;
+      line-height: 1.6;
+    }
+    
+    .explanation strong {
+      color: #2d3748;
+      font-style: normal;
+    }
+    
+    button {
+      background: #667eea;
+      color: white;
+      border: none;
+      padding: 15px 35px;
+      font-size: 1.1em;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-weight: 600;
+      box-shadow: 0 4px 6px rgba(102, 126, 234, 0.2);
+    }
+    
+    button:hover:not(:disabled) {
+      background: #5568d3;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 12px rgba(102, 126, 234, 0.3);
+    }
+    
+    button:disabled {
+      background: #cbd5e0;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+    
+    button.secondary {
+      background: #718096;
+    }
+    
+    button.secondary:hover:not(:disabled) {
+      background: #4a5568;
+    }
+    
+    button.danger {
+      background: #f56565;
+    }
+    
+    button.danger:hover:not(:disabled) {
+      background: #e53e3e;
+    }
+    
+    .button-group {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      margin-top: 25px;
+    }
+    
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 15px;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 1.1em;
+      margin-bottom: 15px;
+      transition: border 0.2s;
+    }
+    
+    input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    
+    .results-container {
+      text-align: center;
+    }
+    
+    .results-title {
+      font-size: 2em;
+      color: #2d3748;
+      margin-bottom: 30px;
+    }
+    
+    .chart-container {
+      margin: 30px 0;
+    }
+    
+    .chart-bar {
+      display: flex;
+      align-items: center;
+      margin-bottom: 15px;
+      gap: 15px;
+    }
+    
+    .chart-label {
+      min-width: 100px;
+      text-align: right;
+      font-weight: 600;
+      color: #2d3748;
+    }
+    
+    .chart-bar-fill {
+      height: 35px;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      border-radius: 8px;
+      transition: width 0.8s ease-out;
+      display: flex;
+      align-items: center;
+      padding: 0 15px;
+      color: white;
+      font-weight: 600;
+      min-width: 50px;
+    }
+    
+    .stats-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 30px 0;
+    }
+    
+    .stats-table th {
+      background: #edf2f7;
+      padding: 15px;
+      text-align: left;
+      color: #2d3748;
+      font-weight: 600;
+    }
+    
+    .stats-table td {
+      padding: 15px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    
+    .correct-count {
+      color: #48bb78;
+      font-weight: bold;
+    }
+    
+    .wrong-count {
+      color: #f56565;
+      font-weight: bold;
+    }
+    
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      color: #718096;
+      font-size: 0.9em;
+    }
+    
+    .hidden {
+      display: none;
+    }
+    
+    .status-indicator {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-right: 8px;
+    }
+    
+    .status-waiting {
+      background: #ed8936;
+      animation: pulse 2s infinite;
+    }
+    
+    .status-ready {
+      background: #48bb78;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    
+    @media (max-width: 768px) {
+      .container { padding: 20px; }
+      h1 { font-size: 1.8em; }
+      .mode-selection { flex-direction: column; }
+      .mode-card { max-width: 100%; }
+      .control-header { flex-direction: column; gap: 15px; text-align: center; }
+      .chart-label { min-width: 80px; font-size: 0.9em; }
+    }
+  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <script>
+    // Player-facing quiz page
+  </script>
+  </head>
+<body>
+  <div class="container">
+    <h1>🤖 GenAI Quiz</h1>
+    <p class="subtitle">Test your knowledge about Generative AI</p>
+    
+    <div id="playerJoin">
+      <h2 style="text-align: center; margin-bottom: 20px;">Enter Your Name</h2>
+      <input type="text" id="playerName" placeholder="e.g. Alex Johnson" maxlength="40">
+      <div class="button-group">
+        <button id="joinBtn" disabled>Start Quiz</button>
+      </div>
+    </div>
+    
+    <div id="quizScreen" class="hidden"></div>
+    
+    <div id="resultsScreen" class="hidden"></div>
+    
+    <footer>Xcod GenAI © 2025</footer>
+  </div>
+
+  <script src="questions.js"></script>
+  <script src="shared.js"></script>
+  <script>
+    (function(){
+      const questions = window.GENAI_QUESTIONS;
+      const joinSection = document.getElementById('playerJoin');
+      const joinBtn = document.getElementById('joinBtn');
+      const nameInput = document.getElementById('playerName');
+      const quizScreen = document.getElementById('quizScreen');
+      const resultsScreen = document.getElementById('resultsScreen');
+
+      let state = quizStore.ensureState();
+      let participantId = quizStore.getParticipantId();
+      let pollTimer = null;
+
+      if (participantId && !state.participants[participantId]) {
+        quizStore.clearParticipantId();
+        participantId = null;
+      }
+
+      if (participantId) {
+        joinSection.classList.add('hidden');
+        startPolling();
+      }
+
+      nameInput.addEventListener('input', () => {
+        const hasName = nameInput.value.trim().length > 0;
+        joinBtn.disabled = !hasName;
+      });
+
+      joinBtn.addEventListener('click', () => {
+        const name = nameInput.value.trim();
+        if (!name) {
+          alert('Please enter your name');
+          return;
+        }
+        const newId = quizStore.generateId();
+        state = quizStore.update(current => {
+          if (!current.participants) current.participants = {};
+          current.participants[newId] = { name, answers: {} };
+          if (current.finished || current.currentIndex >= questions.length) {
+            current.currentIndex = 0;
+            current.revealed = false;
+            current.finished = false;
+            current.responses = {};
+            Object.values(current.participants).forEach(p => { p.answers = {}; });
+          }
+        });
+        quizStore.setParticipantId(newId);
+        participantId = newId;
+        state = quizStore.getState();
+        joinSection.classList.add('hidden');
+        startPolling();
+      });
+
+      function startPolling() {
+        if (pollTimer) clearInterval(pollTimer);
+        state = quizStore.ensureState();
+        render();
+        pollTimer = setInterval(() => {
+          const latest = quizStore.getState();
+          if (!latest) return;
+          if (participantId && !latest.participants[participantId]) {
+            quizStore.clearParticipantId();
+            participantId = null;
+            clearInterval(pollTimer);
+            pollTimer = null;
+            quizScreen.classList.add('hidden');
+            resultsScreen.classList.add('hidden');
+            joinSection.classList.remove('hidden');
+            return;
+          }
+          if (!state || latest.lastUpdated !== state.lastUpdated) {
+            state = latest;
+            render();
+          }
+        }, 600);
+      }
+
+      function getParticipants() {
+        return Object.entries(state.participants || {}).map(([id, data]) => ({
+          id,
+          name: data.name,
+          answers: data.answers || {}
+        }));
+      }
+
+      function getResponsesFor(index) {
+        if (!state.responses) return {};
+        const res = state.responses[index];
+        return res && typeof res === 'object' ? res : {};
+      }
+
+      function getMyAnswer(index) {
+        const responses = getResponsesFor(index);
+        if (responses.hasOwnProperty(participantId)) return responses[participantId];
+        const participant = state.participants[participantId];
+        if (!participant || !participant.answers) return undefined;
+        if (participant.answers.hasOwnProperty(index)) return participant.answers[index];
+        const key = String(index);
+        if (participant.answers.hasOwnProperty(key)) return participant.answers[key];
+        return undefined;
+      }
+
+      function collectVotes(index) {
+        const counts = new Array(questions[index].options.length).fill(0);
+        Object.values(getResponsesFor(index)).forEach(choice => {
+          if (choice !== undefined && counts[choice] !== undefined) counts[choice] += 1;
+        });
+        return counts;
+      }
+
+      function ensureRevealIfReady() {
+        if (state.finished) return;
+        const totalParticipants = getParticipants().length;
+        if (totalParticipants === 0) return;
+        const answered = Object.keys(getResponsesFor(state.currentIndex)).length;
+        const allAnswered = answered === totalParticipants;
+        if (allAnswered && !state.revealed) {
+          state = quizStore.update(current => {
+            if (!current.revealed && !current.finished && current.currentIndex === state.currentIndex) {
+              current.revealed = true;
+            }
+          });
+          state = quizStore.getState();
+        }
+      }
+
+      function submitAnswer(choice) {
+        state = quizStore.update(current => {
+          if (!current.participants || !current.participants[participantId]) return;
+          const participant = current.participants[participantId];
+          if (!participant.answers) participant.answers = {};
+          participant.answers[current.currentIndex] = choice;
+          if (!current.responses) current.responses = {};
+          if (!current.responses[current.currentIndex]) current.responses[current.currentIndex] = {};
+          current.responses[current.currentIndex][participantId] = choice;
+        });
+        state = quizStore.getState();
+        render();
+      }
+
+      function render() {
+        if (!participantId) return;
+        const participant = state.participants[participantId];
+        if (!participant) return;
+
+        if (state.finished || state.currentIndex >= questions.length) {
+          renderResults();
+        } else {
+          ensureRevealIfReady();
+          state = quizStore.getState();
+          renderQuestion();
+        }
+      }
+
+      function renderQuestion() {
+        const participant = state.participants[participantId];
+        if (!participant) return;
+        const question = questions[state.currentIndex];
+        const participants = getParticipants();
+        const responses = getResponsesFor(state.currentIndex);
+        const totalParticipants = participants.length;
+        const answeredCount = Object.keys(responses).length;
+        const myAnswer = getMyAnswer(state.currentIndex);
+        const votes = collectVotes(state.currentIndex);
+        let html = '<div class="question-block">';
+        html += '<div class="question-header"><span>Question ' + (state.currentIndex + 1) + ' of ' + questions.length + '</span><span style="color:#667eea;">' + question.category + '</span></div>';
+        html += '<div class="question-text">' + question.q + '</div>';
+        html += '<div class="options">';
+        question.options.forEach((opt, idx) => {
+          const classes = [];
+          if (state.revealed) {
+            if (idx === question.answer) classes.push('correct');
+            if (responses[participantId] === idx && idx !== question.answer) classes.push('selected', 'wrong');
+          } else if (myAnswer === idx) {
+            classes.push('selected');
+          }
+          if (!classes.length) classes.push('');
+          let optionHtml = '<div class="option-label ' + classes.join(' ').trim() + '"' + (state.revealed ? '' : ' data-option="' + idx + '"') + '>' + opt;
+          if (state.revealed && votes[idx] > 0) {
+            optionHtml += '<span class="option-votes">' + votes[idx] + ' vote' + (votes[idx] === 1 ? '' : 's') + '</span>';
+          }
+          optionHtml += '</div>';
+          html += optionHtml;
+        });
+        html += '</div>';
+
+        if (state.revealed) {
+          html += '<div class="explanation"><strong>Explanation:</strong><br>' + question.explanation + '</div>';
+          html += '<div style="margin-top: 25px; text-align: center; color: #718096;">Waiting for host to continue...</div>';
+        } else {
+          const statusMsg = totalParticipants === 0
+            ? 'Waiting for other participants to join.'
+            : myAnswer === undefined
+              ? 'Select an option to answer.'
+              : 'Answer submitted. Waiting for ' + (totalParticipants - answeredCount) + ' participant(s).';
+          html += '<div style="margin-top: 25px; text-align: center; color: #718096;">' + statusMsg + '</div>';
+        }
+        html += '</div>';
+
+        quizScreen.innerHTML = html;
+        quizScreen.classList.remove('hidden');
+        resultsScreen.classList.add('hidden');
+
+        if (!state.revealed) {
+          quizScreen.querySelectorAll('[data-option]').forEach(el => {
+            el.addEventListener('click', () => {
+              const choice = parseInt(el.getAttribute('data-option'), 10);
+              submitAnswer(choice);
+            });
+          });
+        }
+      }
+
+      function renderResults() {
+        const participants = getParticipants();
+        let html = '<div class="results-container">';
+        html += '<div class="results-title">Quiz Summary</div>';
+        if (participants.length === 0) {
+          html += '<p style="color:#718096;">No participants answered.</p>';
+        } else {
+          html += '<table class="stats-table"><thead><tr><th>Participant</th><th>Correct</th><th>Incorrect</th></tr></thead><tbody>';
+          participants.forEach(participant => {
+            const correct = questions.reduce((total, question, idx) => {
+              const responses = getResponsesFor(idx);
+              const ans = responses[participant.id];
+              return total + (ans === question.answer ? 1 : 0);
+            }, 0);
+            const wrong = questions.length - correct;
+            html += '<tr><td>' + participant.name + '</td><td class="correct-count">' + correct + '</td><td class="wrong-count">' + wrong + '</td></tr>';
+          });
+          html += '</tbody></table>';
+        }
+        html += '<div class="button-group"><button id="restartQuizBtn">Start New Round</button></div>';
+        html += '</div>';
+        resultsScreen.innerHTML = html;
+        resultsScreen.classList.remove('hidden');
+        quizScreen.classList.add('hidden');
+
+        const restartBtn = document.getElementById('restartQuizBtn');
+        if (restartBtn) {
+          restartBtn.addEventListener('click', () => {
+            state = quizStore.update(current => {
+              current.currentIndex = 0;
+              current.revealed = false;
+              current.finished = false;
+              current.responses = {};
+              Object.values(current.participants || {}).forEach(p => { p.answers = {}; });
+            });
+            state = quizStore.getState();
+            render();
+          });
+        }
+      }
+    })();
+  </script>
+  </body>
+</html>
